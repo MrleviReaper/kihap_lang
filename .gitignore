@@ -1,0 +1,5 @@
+*.dsym
+log
+.vscode
+frontend/frontend
+backend/backend
