@@ -165,7 +165,7 @@ void dump_token(struct Token *token, struct SymbolTable *symbol_table)
         flog_non_formatted("data = \"%s\"(%d), ", symbol_table->table[token->data], token->data);
         break;
     case TT_OP:
-        flog_non_formatted("data = \"%s\", ", get_str_operator((enum Operators)token->data));
+        flog_non_formatted("data = \"%s\", ", get_str_operator((enum LexerOperators)token->data));
         break;
     default:
         LOG("POLNAYA ZHOPAAAAA!!!!");
@@ -182,7 +182,7 @@ void free_symb_table(struct SymbolTable *symb_table)
         free((void *)symb_table->table[i].name);
 }
 
-const char *get_str_operator(enum Operators op)
+const char *get_str_operator(enum LexerOperators op)
 {
     return STR_OPERATORS[op];
 }
@@ -247,7 +247,7 @@ static enum LexerErrorTypes handle_keyword(struct String *string,
         if (keyword_length == LEXER_OPS_KEYWORDS_LENGTH[i] && !memcmp(LEXER_OPS_KEYWORDS[i], string->p + start_ind, keyword_length))
         {
             token->token_type = TT_OP;
-            token->data = (enum Operators)i;
+            token->data = (enum LexerOperators)i;
             FLOG("Keyword: %s", LEXER_OPS_KEYWORDS[i]);
             return LE_OK;
         }

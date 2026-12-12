@@ -51,7 +51,7 @@ const char LEFT_BRACKET = '<';
 const char RIGHT_BRACKET = '>';
 const char END_TERMINATOR = '$';
 
-enum Operators
+enum LexerOperators
 {
     OP_VAR,
     OP_ASSIGN,
@@ -182,7 +182,7 @@ void free_symb_table(struct SymbolTable *symb_table);
 void dump_tokens(struct Token *tokens, size_t count, struct SymbolTable *symbol_table);
 void dump_token(struct Token *token, struct SymbolTable *symbol_table);
 
-const char *get_str_operator(enum Operators op);
+const char *get_str_operator(enum LexerOperators op);
 const char *get_str_token_type(struct Token *token);
 const char *get_str_lexer_error(struct LexerError *error);
 

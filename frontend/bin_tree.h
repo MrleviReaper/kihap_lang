@@ -1,0 +1,75 @@
+#ifndef BIN_TREE_H
+#define BIN_TREE_H
+
+#include <stddef.h>
+
+enum BinTreeError
+{
+    TREE_OK,
+    TREE_MEMORY_ERROR,
+    TREE_INCORRECT_CHILD_TYPE,
+};
+
+static const char *STR_BIN_TREE_ERRORS[] = {
+    "TREE_OK",
+    "TREE_MEMORY_ERROR",
+    "TREE_INCORRECT_CHILD_TYPE",
+};
+
+enum ChildType
+{
+    ROOT_CHILD,
+    LEFT_CHILD,
+    RIGHT_CHILD,
+};
+
+static const char *STR_BIN_TREE_CHILD_TYPES[] = {
+    "ROOT_CHILD",
+    "LEFT_CHILD",
+    "RIGHT_CHILD",
+};
+
+enum NodeDataType
+{
+    DT_NUM,
+    DT_ID,
+    DT_OP,
+    DT_STMT,
+};
+
+static const char *STR_BIN_TREE_NODE_DATA_TYPES[] = {
+    "DT_NUM",
+    "DT_ID",
+    "DT_OP",
+    "DT_STMT",
+};
+
+typedef struct Node
+{
+    enum NodeDataType type;
+    int data;
+    Node *left;
+    Node *right;
+} Node;
+
+typedef struct BinTree
+{
+    Node *root;
+    size_t n_nodes;
+} BinTree;
+
+Node *make_new_node(enum NodeDataType type, int data, Node *left, Node *right);
+Node *copy_node(Node *node);
+
+size_t count_tree_size(BinTree *tree);
+size_t count_nodes(Node *node);
+
+void tree_destroy(BinTree *tree);
+void node_destroy(Node **node);
+
+void tree_dump(BinTree *tree);
+const char *tree_get_str_error(enum BinTreeError error);
+const char *tree_get_str_child_type(enum ChildType child_type);
+const char *tree_get_str_node_data_type(enum NodeDataType data_type);
+
+#endif // BIN_TREE_H
