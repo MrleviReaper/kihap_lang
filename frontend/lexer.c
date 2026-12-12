@@ -175,6 +175,13 @@ void dump_token(struct Token *token, struct SymbolTable *symbol_table)
     flog_non_formatted("line = %d, pos = %d}", token->line, token->pos);
 }
 
+struct Symbol get_symbol_by_id(struct SymbolTable *symbol_table, int id)
+{
+    assert(symbol_table);
+    assert(id < (int)symbol_table->length);
+    return symbol_table->table[id];
+}
+
 void free_symb_table(struct SymbolTable *symb_table)
 {
     assert(symb_table);

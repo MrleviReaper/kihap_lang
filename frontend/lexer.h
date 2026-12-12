@@ -177,6 +177,7 @@ const uint32_t UTF8_UNKNOWN_SYMB = 0xFFFD;
 struct Token *get_tokens_from_file(const char *filename, struct SymbolTable *symbol_table, size_t *count,
                                    struct LexerError *error);
 
+struct Symbol get_symbol_by_id(struct SymbolTable *symbol_table, int id);
 void free_symb_table(struct SymbolTable *symb_table);
 
 void dump_tokens(struct Token *tokens, size_t count, struct SymbolTable *symbol_table);

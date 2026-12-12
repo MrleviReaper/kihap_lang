@@ -2,6 +2,7 @@
 #define BIN_TREE_H
 
 #include <stddef.h>
+#include "lexer.h"
 
 enum BinTreeError
 {
@@ -52,22 +53,22 @@ typedef struct Node
     Node *right;
 } Node;
 
-typedef struct BinTree
+struct BinTree
 {
     Node *root;
     size_t n_nodes;
-} BinTree;
+};
 
 Node *make_new_node(enum NodeDataType type, int data, Node *left, Node *right);
 Node *copy_node(Node *node);
 
-size_t count_tree_size(BinTree *tree);
+size_t count_tree_size(struct BinTree *tree);
 size_t count_nodes(Node *node);
 
-void tree_destroy(BinTree *tree);
+void tree_destroy(struct BinTree *tree);
 void node_destroy(Node **node);
 
-void tree_dump(BinTree *tree);
+void tree_dump(struct BinTree *tree, struct SymbolTable *symbol_table);
 const char *tree_get_str_error(enum BinTreeError error);
 const char *tree_get_str_child_type(enum ChildType child_type);
 const char *tree_get_str_node_data_type(enum NodeDataType data_type);

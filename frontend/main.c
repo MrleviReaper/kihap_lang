@@ -1,7 +1,7 @@
 #include "log.h"
-#include "lexer.h"
 #include "config.h"
-#include "my_string.h"
+#include "lexer.h"
+#include "bin_tree.h"
 
 int main(void)
 {
@@ -28,7 +28,7 @@ int main(void)
         return lexer_error.error_type;
     }
 
-    dump_tokens(tokens, tokens_count, &symbol_table);
+    struct BinTree tree = {};
 
     free_symb_table(&symbol_table);
 
