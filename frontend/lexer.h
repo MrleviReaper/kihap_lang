@@ -2,8 +2,11 @@
 #define LEXER_H
 
 #include <stddef.h>
+#include <stdint.h>
 
-static const char *LEXER_OPS_KEYWORDS[] = {
+const size_t KEYWORDS_COUNT = 23;
+
+static const char *LEXER_OPS_KEYWORDS[KEYWORDS_COUNT] = {
     "сурёнсэн",           // var x
     "соги",               // x = 10
     "ап-чаги",            // +
@@ -24,9 +27,23 @@ static const char *LEXER_OPS_KEYWORDS[] = {
     "пхумсэ",             // func ...
     "чумби",              // func f params a, b
     "паро",               // return
+    "кихап",              // call f ...
     "чарёт",              // scanf
     "кюнэ",               // printf
 };
+
+#define GENERATE_OPS_KEYWORDS_LENGTH_ARR()                                    \
+    {                                                                         \
+        static int was_kwl_arr_inited = 0;                                    \
+        if (!was_kwl_arr_inited)                                              \
+        {                                                                     \
+            for (size_t i = 0; i < KEYWORDS_COUNT; i++)                       \
+            {                                                                 \
+                LEXER_OPS_KEYWORDS_LENGTH[i] = strlen(LEXER_OPS_KEYWORDS[i]); \
+            }                                                                 \
+            was_kwl_arr_inited = 1;                                           \
+        }                                                                     \
+    }
 
 const char OPS_DEVIDER = ';';
 const char ARGS_DEVIDER = ',';
@@ -56,6 +73,7 @@ enum Operators
     OP_FUNC,
     OP_FUNC_ARGS,
     OP_RET,
+    OP_CALL,
     OP_INPUT,
     OP_OUTPUT,
     OP_DEVIDER,
@@ -86,6 +104,7 @@ static const char *STR_OPERATORS[] = {
     "func",
     "args",
     "return",
+    "call",
     "input",
     "output",
     ";",
@@ -111,10 +130,16 @@ static const char *STR_TOKEN_TYPES[] = {
 enum LexerErrorTypes
 {
     LE_OK,
+    LE_CANT_READ_FILE,
+    LE_UNDEFINED_SYMB,
+    LE_MEMORY_ALLOCATION_ERROR,
 };
 
 static const char *STR_LEXER_ERRORS[] = {
     "LE_OK",
+    "LE_CANT_READ_FILE",
+    "LE_UNDEFINED_SYMB",
+    "LE_MEMORY_ALLOCATION_ERROR",
 };
 
 struct LexerError
@@ -147,8 +172,12 @@ struct SymbolTable
 const size_t MAX_TOKENS_COUNT = 1000;
 const size_t MAX_SYMBOLS_COUNT = 100;
 
+const uint32_t UTF8_UNKNOWN_SYMB = 0xFFFD;
+
 struct Token *get_tokens_from_file(const char *filename, struct SymbolTable *symbol_table, size_t *count,
                                    struct LexerError *error);
+
+void free_symb_table(struct SymbolTable *symb_table);
 
 void dump_tokens(struct Token *tokens, size_t count, struct SymbolTable *symbol_table);
 void dump_token(struct Token *token, struct SymbolTable *symbol_table);

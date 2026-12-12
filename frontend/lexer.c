@@ -1,8 +1,45 @@
 #include "lexer.h"
 #include <assert.h>
+#include <ctype.h>
 #include <stddef.h>
+#include <string.h>
+#include <stdlib.h>
+#include <stdint.h>
 #include "log.h"
+#include "config.h"
 #include "files.h"
+#include "my_string.h"
+
+static void skip_spaces(struct String *string, size_t *ind);
+static void skip_comment(struct String *string, size_t *ind);
+static void skip_fignya(struct String *string, size_t *ind);
+static enum LexerErrorTypes handle_keyword(struct String *string, size_t *ind,
+                                           struct SymbolTable *symb_table,
+                                           struct Token *token);
+static uint32_t next_utf8(struct String *string, size_t *ind);
+static int check_utf8_char(uint32_t c);
+static int get_variable_id(const char *s, struct SymbolTable *symb_table);
+
+#define handle_number()                                                \
+    {                                                                  \
+        size_t old_ind = ind;                                          \
+        res = string_to_num(&file_string, &ind);                       \
+        if (ind != old_ind)                                            \
+        {                                                              \
+            token = (struct Token){.token_type = TT_NUM, .data = res}; \
+            tokens_arr[(*count)++] = token;                            \
+            FLOG("NUM: %d", res);                                      \
+            continue;                                                  \
+        }                                                              \
+    }
+
+#define add_op_token(op_type)                                         \
+    {                                                                 \
+        token = (struct Token){.token_type = TT_OP, .data = op_type}; \
+        tokens_arr[(*count)++] = token;                               \
+        FLOG("OP: %s", get_str_operator(op_type));                    \
+        ind++;                                                        \
+    }
 
 struct Token *get_tokens_from_file(const char *filename, struct SymbolTable *symbol_table, size_t *count, struct LexerError *error)
 {
@@ -11,7 +48,73 @@ struct Token *get_tokens_from_file(const char *filename, struct SymbolTable *sym
     assert(count);
     assert(error);
 
-    return NULL;
+    struct String file_string = {};
+    int res = read_file_to_string(filename, &file_string);
+    if (res)
+    {
+        LOG("ERROR while reading file %s", filename);
+        error->error_type = LE_CANT_READ_FILE;
+        return NULL;
+    }
+
+    struct Token tokens_arr[MAX_TOKENS_COUNT] = {};
+    *count = 0;
+
+    struct Token token = {};
+
+    size_t ind = 0;
+    while (ind < file_string.length)
+    {
+        skip_fignya(&file_string, &ind);
+        if (ind == file_string.length)
+            break;
+
+        handle_number();
+
+        switch (file_string.p[ind])
+        {
+        case OPS_DEVIDER:
+            add_op_token(OP_DEVIDER);
+            break;
+        case ARGS_DEVIDER:
+            add_op_token(OP_ARGS_DEVIDER);
+            break;
+        case LEFT_BRACKET:
+            add_op_token(OP_LEFT_BRACKET);
+            break;
+        case RIGHT_BRACKET:
+            add_op_token(OP_RIGHT_BRACKET);
+            break;
+        case END_TERMINATOR:
+            add_op_token(OP_END);
+            break;
+        default:
+        {
+            enum LexerErrorTypes error_type = handle_keyword(&file_string, &ind, symbol_table, &token);
+            if (error_type != LE_OK)
+            {
+                LOG("Error while parsing file %s!!!", filename);
+                error->error_type = error_type;
+                return NULL;
+            }
+            tokens_arr[(*count)++] = token;
+        }
+        }
+    }
+
+    free_ptr(file_string.p);
+
+    dump_tokens(tokens_arr, *count, symbol_table);
+
+    struct Token *p = (struct Token *)calloc(*count, sizeof(struct Token));
+    if (!p)
+    {
+        LOG("ERROR while allocating memory for tokens array!!!");
+        error->error_type = LE_MEMORY_ALLOCATION_ERROR;
+        return NULL;
+    }
+
+    return (struct Token *)memcpy(p, tokens_arr, sizeof(struct Token) * *count);
 }
 
 void dump_tokens(struct Token *tokens, size_t count, struct SymbolTable *symbol_table)
@@ -55,6 +158,13 @@ void dump_token(struct Token *token, struct SymbolTable *symbol_table)
     flog_non_formatted(")");
 }
 
+void free_symb_table(struct SymbolTable *symb_table)
+{
+    assert(symb_table);
+    for (size_t i = 0; i < symb_table->length; i++)
+        free((void *)symb_table->table[i].name);
+}
+
 const char *get_str_operator(enum Operators op)
 {
     return STR_OPERATORS[op];
@@ -69,4 +179,158 @@ const char *get_str_token_type(struct Token *token)
 const char *get_str_lexer_error(struct LexerError *error)
 {
     return STR_LEXER_ERRORS[error->error_type];
+}
+
+static enum LexerErrorTypes handle_keyword(struct String *string, size_t *ind, struct SymbolTable *symb_table, struct Token *token)
+{
+    assert(string);
+    assert(ind);
+    assert(symb_table);
+    assert(string->length > *ind);
+
+    static size_t LEXER_OPS_KEYWORDS_LENGTH[KEYWORDS_COUNT] = {};
+    GENERATE_OPS_KEYWORDS_LENGTH_ARR();
+
+    size_t start_ind = *ind;
+    size_t prev_ind = *ind;
+    uint32_t curr_symb = next_utf8(string, ind);
+    int was_correct = 0;
+
+    while (*ind < string->length && check_utf8_char(curr_symb))
+    {
+        was_correct = 1;
+        prev_ind = *ind;
+        curr_symb = next_utf8(string, ind);
+    }
+
+    if (!was_correct)
+    {
+        LOG("Error: incorrect symbol '%.*s' in string", *ind - start_ind, string->p + start_ind);
+        return LE_UNDEFINED_SYMB;
+    }
+
+    if (*ind < string->length)
+        *ind = prev_ind;
+
+    size_t keyword_length = *ind - start_ind;
+
+    for (size_t i = 0; i < KEYWORDS_COUNT; i++)
+    {
+        if (keyword_length == LEXER_OPS_KEYWORDS_LENGTH[i] && !memcmp(LEXER_OPS_KEYWORDS[i], string->p + start_ind, keyword_length))
+        {
+            *token = (struct Token){.token_type = TT_OP, .data = (enum Operators)i};
+            FLOG("Keyword: %s", LEXER_OPS_KEYWORDS[i]);
+            return LE_OK;
+        }
+    }
+
+    char *s = copy_string_to_char_arr((struct String){.p = string->p + start_ind, .length = keyword_length});
+    if (!s)
+    {
+        LOG("ERROR: can not allocate memory for variable %.*s in symb_table", keyword_length, string->p + start_ind);
+        return LE_MEMORY_ALLOCATION_ERROR;
+    }
+
+    *token = (struct Token){.token_type = TT_ID, .data = get_variable_id(s, symb_table)};
+
+    FLOG("ID: %s", s);
+    return LE_OK;
+}
+
+// возвращает символо в utf-8 и смещает индекс на следующий символ
+static uint32_t next_utf8(struct String *string, size_t *ind)
+{
+    assert(string);
+    assert(ind);
+
+    uint8_t b0 = (uint8_t)string->p[*ind];
+
+    // 1 байт: ASCII (0xxxxxxx)
+    if (b0 < 0x80)
+    {
+        (*ind) += 1;
+        return (uint32_t)b0;
+    }
+
+    // 2 байта: Кириллица (110xxxxx + 10xxxxxx)
+    if ((b0 & 0xE0) == 0xC0 && *ind + 1 < string->length) // проверка маски первого байта на 110xxxxx
+    {
+        uint8_t b1 = (uint8_t)string->p[*ind + 1];
+        if ((b1 & 0xC0) == 0x80) // проверка маски второго байта на 10xxxxxx
+        {
+            (*ind) += 2;
+
+            // оставляем только 5 значимых символов 1-го байта, освобождаем место
+            // для 6 значимых второго байта и обьединяем
+            return ((uint32_t)(b0 & 0x1F) << 6) | (b1 & 0x3F);
+        }
+    }
+
+    return UTF8_UNKNOWN_SYMB; // ошибка - неизвестный символ
+}
+
+static int check_utf8_char(uint32_t c)
+{
+    int is_rus = (c >= 0x0410 && c <= 0x044F) || c == 0x0401 || c == 0x0451; // А-Я, а-я, Ё, ё
+    int is_eng = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    return is_rus || is_eng || c == '_' || c == '-';
+}
+
+static int get_variable_id(const char *s, struct SymbolTable *symb_table)
+{
+    assert(s);
+    assert(symb_table);
+
+    for (size_t i = 0; i < symb_table->length; i++)
+    {
+        struct Symbol symb = symb_table->table[i];
+        if (!strcmp(s, symb.name))
+            return symb.id;
+    }
+
+    struct Symbol new_tbl_symb = {.name = s, .id = (int)symb_table->length};
+    symb_table->table[symb_table->length++] = new_tbl_symb;
+    return new_tbl_symb.id;
+}
+
+static void skip_spaces(struct String *string, size_t *ind)
+{
+    assert(string);
+    assert(ind);
+
+    while (*ind < string->length && isspace(string->p[*ind]))
+        (*ind)++;
+}
+
+static void skip_comment(struct String *string, size_t *ind)
+{
+    assert(string);
+    assert(ind);
+
+    if (*ind == string->length)
+        return;
+
+    if ((string->p[*ind]) != '#')
+        return;
+
+    while (*ind < string->length && string->p[*ind] != '\n')
+        (*ind)++;
+}
+
+// скип всех пробелов и комментариев
+static void skip_fignya(struct String *string, size_t *ind)
+{
+    assert(string);
+    assert(ind);
+    assert(*ind < string->length);
+
+    size_t old_ind = 0;
+    char first_iter = 1;
+    while (old_ind != *ind || first_iter)
+    {
+        old_ind = *ind;
+        skip_spaces(string, ind);
+        skip_comment(string, ind);
+        first_iter = 0;
+    }
 }
