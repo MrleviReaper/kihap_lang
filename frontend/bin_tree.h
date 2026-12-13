@@ -51,6 +51,7 @@ typedef struct Node
 {
     enum NodeDataType type;
     int data;
+    int unique_id; // только для переменных и функций (DT_ID)
     Node *left;
     Node *right;
 } Node;

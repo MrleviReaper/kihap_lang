@@ -67,8 +67,8 @@ static void draw_node(Node *node, FILE *file, struct NamesTable *names_table)
                 node, NODE_FONT_SIZE, NODE_FONT_COLOR, tree_get_str_node_data_type(node->type), node->data, NUM_FILL_COLOR, NUM_COLOR);
         break;
     case DT_ID:
-        fprintf(file, "  V%p [fontsize=%d; fontcolor=\"%s\"; label = \"{type = %s | %s [%d]}\"; fillcolor=\"%s\"; color=\"%s\"]\n",
-                node, NODE_FONT_SIZE, NODE_FONT_COLOR, tree_get_str_node_data_type(node->type), get_name_by_id(names_table, node->data).name, node->data, ID_FILL_COLOR, ID_COLOR);
+        fprintf(file, "  V%p [fontsize=%d; fontcolor=\"%s\"; label = \"{type = %s | name_id = %d | %s [%d] }\"; fillcolor=\"%s\"; color=\"%s\"]\n",
+                node, NODE_FONT_SIZE, NODE_FONT_COLOR, tree_get_str_node_data_type(node->type), node->data, get_name_by_id(names_table, node->data).name, node->unique_id, ID_FILL_COLOR, ID_COLOR);
         break;
     case DT_STMT:
         fprintf(file, "  V%p [fontsize=%d; fontcolor=\"%s\"; label = \"{type = %s | %s}\"; fillcolor=\"%s\"; color=\"%s\"]\n",

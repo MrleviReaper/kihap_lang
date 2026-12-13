@@ -9,4 +9,4 @@ int init_allocator(void);
 void *allocate(size_t size);
 void free_all(void);
 
-#endif
+#endif // MEM_ALLOCATOR_H

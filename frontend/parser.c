@@ -3,18 +3,21 @@
 #include "log.h"
 #include "lexer.h"
 #include "bin_tree.h"
+#include "scopes.h"
 
 static Node *block_body(struct ParserData *data);
 
-Node *grammar(struct Token *tokens, size_t count, struct NamesTable *names_table)
+Node *grammar(struct Token *tokens, size_t count, struct NamesTable *names_table, struct SymbolTable *symbol_table)
 {
     assert(tokens);
     assert(names_table);
+    assert(symbol_table);
 
     struct ParserData data = {
         .tokens = tokens,
         .count = count,
         .names_table = names_table,
+        .symbol_table = symbol_table,
         .index = 0,
         .loop_depth = 0,
     };
@@ -53,11 +56,25 @@ Node *func(struct ParserData *data)
     Node *func_name = id(data);
     check_error(func_name);
 
+    if (is_dublicate(data->symbol_table, func_name->data))
+        return NULL;
+
     if (!is_func_args)
         return NULL;
     data->index++;
 
     Node *arg_node = id(data);
+
+    struct Symbol sym = add_function(data->symbol_table, func_name->data, 1 - !arg_node);
+    func_name->unique_id = sym.unique_id;
+
+    if (sym.param_count)
+    {
+        data->symbol_table->curr_depth++;
+        struct Symbol sym2 = add_variable(data->symbol_table, arg_node->data);
+        arg_node->unique_id = sym2.unique_id;
+        data->symbol_table->curr_depth--;
+    }
 
     Node *func_body = block(data);
     check_error(func_body);
@@ -76,6 +93,8 @@ Node *block(struct ParserData *data)
         return NULL;
     data->index++;
 
+    next_scope(data->symbol_table);
+
     Node *res = block_body(data);
     Node **additional_node = &res;
     while (*additional_node)
@@ -83,6 +102,8 @@ Node *block(struct ParserData *data)
         (*additional_node)->right = block_body(data);
         additional_node = &((*additional_node)->right);
     }
+
+    prev_scope(data->symbol_table);
 
     if (!is_block_end)
         return NULL;
@@ -242,6 +263,12 @@ Node *assignation(struct ParserData *data)
     Node *res2 = expression(data);
     check_error(res2);
 
+    int variable_id = get_variable(data->symbol_table, res1->data);
+    if (variable_id < 0)
+        return NULL;
+
+    res1->unique_id = variable_id;
+
     op->left = res1;
     op->right = res2;
     return op;
@@ -267,6 +294,14 @@ Node *call(struct ParserData *data)
     // нет проверки check_error, так как аргументов может и не быть
     Node *args_node = expression(data);
 
+    int n_args = 1 - !args_node;
+
+    int unique_id = get_function(data->symbol_table, id_node->data, n_args);
+    if (unique_id < 0)
+        return NULL;
+
+    id_node->unique_id = unique_id;
+
     call_node->left = id_node;
     call_node->right = args_node;
     return call_node;
@@ -285,7 +320,23 @@ Node *init(struct ParserData *data)
     Node *id_node = id(data);
     check_error(id_node);
 
+    Node *exp_node = NULL;
+
+    if (is_assignation)
+    {
+        data->index++;
+        exp_node = expression(data);
+        check_error(exp_node);
+    }
+
+    if (is_dublicate(data->symbol_table, id_node->data))
+        return NULL;
+
+    struct Symbol symb = add_variable(data->symbol_table, id_node->data);
+    id_node->unique_id = symb.unique_id;
+
     var_node->left = id_node;
+    var_node->right = exp_node;
     return var_node;
 }
 
@@ -301,6 +352,12 @@ Node *io(struct ParserData *data)
 
     Node *id_node = id(data);
     check_error(id_node);
+
+    int variable_id = get_variable(data->symbol_table, id_node->data);
+    if (variable_id < 0)
+        return 0;
+
+    id_node->unique_id = variable_id;
 
     op_node->left = id_node;
     return op_node;
@@ -423,6 +480,13 @@ Node *factor(struct ParserData *data)
     else if (is_id)
     {
         res = id(data);
+        check_error(res);
+
+        int unique_id = get_variable(data->symbol_table, res->data);
+        if (unique_id < 0)
+            return NULL;
+
+        res->unique_id = unique_id;
     }
     else if (is_unary)
     {

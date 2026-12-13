@@ -4,6 +4,7 @@
 #include "bin_tree.h"
 #include "lexer.h"
 #include "parser.h"
+#include "scopes.h"
 
 int main(void)
 {
@@ -37,7 +38,8 @@ int main(void)
     }
 
     struct BinTree tree = {};
-    Node *res_node = grammar(tokens, tokens_count, &names_table);
+    struct SymbolTable symbol_table = {};
+    Node *res_node = grammar(tokens, tokens_count, &names_table, &symbol_table);
 
     if (res_node->type == DT_ERROR)
     {

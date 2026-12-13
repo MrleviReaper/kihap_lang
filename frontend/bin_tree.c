@@ -21,6 +21,7 @@ Node *make_new_node(enum NodeDataType type, int data, Node *left, Node *right)
     new_node->data = data;
     new_node->left = left;
     new_node->right = right;
+    new_node->unique_id = -1;
 
     return new_node;
 }

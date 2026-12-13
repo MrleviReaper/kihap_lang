@@ -186,4 +186,4 @@ const char *get_str_operator(enum LexerOperators op);
 const char *get_str_token_type(struct Token *token);
 const char *get_str_lexer_error(struct LexerError *error);
 
-#endif
+#endif // LEXER_H
