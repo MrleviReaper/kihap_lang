@@ -20,23 +20,23 @@ static uint32_t next_utf8(struct String *string, size_t *ind);
 static int check_utf8_char(uint32_t c);
 static int get_variable_id(const char *s, struct NamesTable *symb_table);
 
-#define handle_number()                          \
-    {                                            \
-        size_t old_ind = ind;                    \
-        res = string_to_num(&file_string, &ind); \
-        if (ind != old_ind)                      \
-        {                                        \
-            token = (struct Token){              \
-                .token_type = TT_NUM,            \
-                .data = res,                     \
-                .line = line,                    \
-                .pos = line_pos,                 \
-            };                                   \
-            tokens_arr[(*count)++] = token;      \
-            FLOG("NUM: %d", res);                \
-            line_pos += ind - old_ind;           \
-            continue;                            \
-        }                                        \
+#define handle_number()                             \
+    {                                               \
+        size_t old_ind = ind;                       \
+        int res = string_to_num(file_string, &ind); \
+        if (ind != old_ind)                         \
+        {                                           \
+            token = (struct Token){                 \
+                .token_type = TT_NUM,               \
+                .data = res,                        \
+                .line = line,                       \
+                .pos = line_pos,                    \
+            };                                      \
+            tokens_arr[(*count)++] = token;         \
+            FLOG("NUM: %d", res);                   \
+            line_pos += ind - old_ind;              \
+            continue;                               \
+        }                                           \
     }
 
 #define add_op_token(op_type)                      \
@@ -53,21 +53,12 @@ static int get_variable_id(const char *s, struct NamesTable *symb_table);
         line_pos++;                                \
     }
 
-struct Token *get_tokens_from_file(const char *filename, struct NamesTable *names_table, size_t *count, struct LexerError *error)
+struct Token *get_tokens(struct String *file_string, struct NamesTable *names_table, size_t *count, struct LexerError *error)
 {
-    assert(filename);
+    assert(file_string);
     assert(names_table);
     assert(count);
     assert(error);
-
-    struct String file_string = {};
-    int res = read_file_to_string(filename, &file_string);
-    if (res)
-    {
-        LOG("ERROR while reading file %s", filename);
-        error->error_type = LE_CANT_READ_FILE;
-        return NULL;
-    }
 
     struct Token tokens_arr[MAX_TOKENS_COUNT] = {};
     *count = 0;
@@ -76,15 +67,15 @@ struct Token *get_tokens_from_file(const char *filename, struct NamesTable *name
 
     size_t ind = 0;
     unsigned line = 1, line_pos = 1;
-    while (ind < file_string.length)
+    while (ind < file_string->length)
     {
-        skip_fignya(&file_string, &ind, &line, &line_pos);
-        if (ind == file_string.length)
+        skip_fignya(file_string, &ind, &line, &line_pos);
+        if (ind == file_string->length)
             break;
 
         handle_number();
 
-        switch (file_string.p[ind])
+        switch (file_string->p[ind])
         {
         case OPS_DEVIDER:
             add_op_token(OP_DEVIDER);
@@ -101,10 +92,10 @@ struct Token *get_tokens_from_file(const char *filename, struct NamesTable *name
         default:
         {
             enum LexerErrorTypes error_type =
-                handle_keyword(&file_string, &ind, names_table, &token, &line, &line_pos);
+                handle_keyword(file_string, &ind, names_table, &token, &line, &line_pos);
             if (error_type != LE_OK)
             {
-                LOG("Error while parsing file %s at line %u, pos %u", filename, line, line_pos);
+                LOG("Error while parsing at line %u, pos %u", line, line_pos);
                 error->error_type = error_type;
                 error->line = line;
                 error->pos = line_pos;
@@ -114,8 +105,6 @@ struct Token *get_tokens_from_file(const char *filename, struct NamesTable *name
         }
         }
     }
-
-    free_ptr(file_string.p);
 
     token.token_type = TT_OP;
     token.data = (int)OP_END;

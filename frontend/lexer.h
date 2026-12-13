@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "my_string.h"
 
 const size_t KEYWORDS_COUNT = 23;
 
@@ -129,14 +130,12 @@ static const char *STR_TOKEN_TYPES[] = {
 enum LexerErrorTypes
 {
     LE_OK,
-    LE_CANT_READ_FILE,
     LE_UNDEFINED_SYMB,
     LE_MEMORY_ALLOCATION_ERROR,
 };
 
 static const char *STR_LEXER_ERRORS[] = {
     "LE_OK",
-    "LE_CANT_READ_FILE",
     "LE_UNDEFINED_SYMB",
     "LE_MEMORY_ALLOCATION_ERROR",
 };
@@ -173,8 +172,8 @@ const size_t MAX_NAMES_COUNT = 500;
 
 const uint32_t UTF8_UNKNOWN_SYMB = 0xFFFD;
 
-struct Token *get_tokens_from_file(const char *filename, struct NamesTable *names_table, size_t *count,
-                                   struct LexerError *error);
+struct Token *get_tokens(struct String *file_string, struct NamesTable *names_table, size_t *count,
+                         struct LexerError *error);
 
 struct Name get_name_by_id(struct NamesTable *names_table, int id);
 void free_symb_table(struct NamesTable *symb_table);
