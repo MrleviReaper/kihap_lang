@@ -56,7 +56,7 @@ static const char *STR_OPERATOR_NODES[] = {
     "==",
     "!=",
     "IF",
-    "IF-ELSE",
+    "IF_ELSE",
     "WHILE",
     "BREAK",
     "FUNC",
