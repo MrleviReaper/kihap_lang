@@ -26,7 +26,7 @@ const char GRAPH_DIRECTORY[] = "log";
 const char PROGRAM_NAME[] = "kihap_lang";
 
 const char DEFAULT_INPUT_FILE_NAME[] = "input.tkd";
-const char DEFAULT_OUTPUT_FILE_NAME[] = "output.txt";
+const char DEFAULT_OUTPUT_FILE_NAME[] = "output.ast";
 
 const size_t MAX_FILENAME_LENGTH = 100;
 const size_t MAX_SYS_COMMAND_LENGTH = 200;

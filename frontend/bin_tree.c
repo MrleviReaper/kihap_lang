@@ -7,6 +7,7 @@
 #include "log.h"
 #include "config.h"
 #include "graphviz.h"
+#include "parser.h"
 
 Node *make_new_node(enum NodeDataType type, int data, Node *left, Node *right)
 {
@@ -47,6 +48,27 @@ size_t count_nodes(Node *node)
     if (!node)
         return 0;
     return count_nodes(node->left) + count_nodes(node->right) + 1;
+}
+
+void dump_node(Node *node)
+{
+    assert(node);
+
+    switch (node->type)
+    {
+    case DT_NUM:
+        return LOG("Node(DT_NUM, %d)", node->data);
+    case DT_ID:
+        return LOG("Node(DT_ID, %d)", node->data);
+    case DT_OP:
+        return LOG("Node(DT_OP, %s)", get_str_operator_node((enum OperatorNodes)node->data));
+    case DT_STMT:
+        return LOG("Node(DT_STMT, %s)", get_str_statement_node((enum StatementNodes)node->data));
+    case DT_ERROR:
+        return LOG("Node(DT_ERROR)");
+    default:
+        return LOG("AUSHKSHKDH");
+    }
 }
 
 void tree_dump(struct BinTree *tree, struct NamesTable *names_table)

@@ -13,8 +13,9 @@ int main(int argc, char *argv[])
     }
 
     const char *input_filename = argc > 1 ? argv[1] : DEFAULT_INPUT_FILE_NAME;
+    const char *output_filename = argc > 2 ? argv[2] : DEFAULT_OUTPUT_FILE_NAME;
 
-    int res = run_compiler_frontend(input_filename);
+    int res = run_compiler_frontend(input_filename, output_filename);
 
     free_all();
     close_log();

@@ -176,7 +176,7 @@ struct Token *get_tokens(struct String *file_string, struct NamesTable *names_ta
                          struct LexerError *error);
 
 struct Name get_name_by_id(struct NamesTable *names_table, int id);
-void free_symb_table(struct NamesTable *symb_table);
+void free_names_table(struct NamesTable *symb_table);
 
 void dump_tokens(struct Token *tokens, size_t count, struct NamesTable *names_table);
 void dump_token(struct Token *token, struct NamesTable *names_table);

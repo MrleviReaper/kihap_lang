@@ -4,3 +4,4 @@ log
 frontend/frontend
 backend/backend
 input.tkd
+output.ast

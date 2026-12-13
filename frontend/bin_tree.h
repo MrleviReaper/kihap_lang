@@ -68,7 +68,9 @@ Node *copy_node(Node *node);
 size_t count_tree_size(struct BinTree *tree);
 size_t count_nodes(Node *node);
 
+void dump_node(Node *node);
 void tree_dump(struct BinTree *tree, struct NamesTable *names_table);
+
 const char *tree_get_str_error(enum BinTreeError error);
 const char *tree_get_str_child_type(enum ChildType child_type);
 const char *tree_get_str_node_data_type(enum NodeDataType data_type);

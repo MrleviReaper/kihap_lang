@@ -13,9 +13,9 @@ enum StatementNodes
 };
 
 static const char *STR_STATEMENT_NODES[] = {
-    "NODE_STATEMENT",
-    "NODE_FUNC_STATEMENT",
-    "NODE_FUNC_HEADER",
+    "STMT",
+    "FUNC_STMT",
+    "FUNC_HEADER",
     // "NODE_ARGS",
 };
 

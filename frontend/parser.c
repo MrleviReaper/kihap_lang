@@ -37,11 +37,21 @@ Node *program(struct ParserData *data)
     assert(data);
 
     Node *res = func(data);
+    check_error(res);
+
     Node **additional_node = &res;
+
+    Node *last_func = NULL;
     while (*additional_node)
     {
         (*additional_node)->right = func(data);
+        last_func = *additional_node;
         additional_node = &((*additional_node)->right);
+    }
+
+    if (last_func->left->left->right)
+    {
+        return NULL;
     }
     return res;
 }
@@ -500,7 +510,10 @@ Node *factor(struct ParserData *data)
 
         int unique_id = get_variable(data->symbol_table, res->data);
         if (unique_id < 0)
+        {
+            name_not_found_message(data, res->data);
             return NULL;
+        }
 
         res->unique_id = unique_id;
     }

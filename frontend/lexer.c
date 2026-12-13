@@ -174,7 +174,7 @@ struct Name get_name_by_id(struct NamesTable *names_table, int id)
     return names_table->table[id];
 }
 
-void free_symb_table(struct NamesTable *symb_table)
+void free_names_table(struct NamesTable *symb_table)
 {
     assert(symb_table);
     for (size_t i = 0; i < symb_table->length; i++)
