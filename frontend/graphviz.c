@@ -74,8 +74,12 @@ static void draw_node(Node *node, FILE *file, struct SymbolTable *symbol_table)
                 node, NODE_FONT_SIZE, NODE_FONT_COLOR, tree_get_str_node_data_type(node->type), get_str_statement_node((enum StatementNodes)node->data), STMT_FILL_COLOR, STMT_COLOR);
         break;
     case DT_OP:
-        fprintf(file, "  V%p [fontsize=%d; fontcolor=\"%s\"; label = \"{type = %s |%s}\"; fillcolor=\"%s\"; color=\"%s\"]\n",
+        fprintf(file, "  V%p [fontsize=%d; fontcolor=\"%s\"; label = \"{type = %s | %s}\"; fillcolor=\"%s\"; color=\"%s\"]\n",
                 node, NODE_FONT_SIZE, NODE_FONT_COLOR, tree_get_str_node_data_type(node->type), get_str_operator_node((enum OperatorNodes)node->data), OP_FILL_COLOR, OP_COLOR);
+        break;
+    case DT_ERROR:
+        fprintf(file, "  V%p [fontsize=%d; fontcolor=\"%s\"; label = \"{type = %s |%d}\"; fillcolor=\"%s\"; color=\"%s\"]\n",
+                node, NODE_FONT_SIZE, NODE_FONT_COLOR, tree_get_str_node_data_type(node->type), node->data, ERROR_FILL_COLOR, ERROR_COLOR);
         break;
     default:
         fprintf(file, "  V%p [fontsize=%d; fontcolor=\"%s\"; label = \"%s\"; fillcolor=\"%s\"; color=\"%s\"]\n",

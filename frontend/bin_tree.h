@@ -36,6 +36,7 @@ enum NodeDataType
     DT_ID,
     DT_OP,
     DT_STMT,
+    DT_ERROR,
 };
 
 static const char *STR_BIN_TREE_NODE_DATA_TYPES[] = {
@@ -43,6 +44,7 @@ static const char *STR_BIN_TREE_NODE_DATA_TYPES[] = {
     "DT_ID",
     "DT_OP",
     "DT_STMT",
+    "DT_ERROR",
 };
 
 typedef struct Node
@@ -64,9 +66,6 @@ Node *copy_node(Node *node);
 
 size_t count_tree_size(struct BinTree *tree);
 size_t count_nodes(Node *node);
-
-void tree_destroy(struct BinTree *tree);
-void node_destroy(Node **node);
 
 void tree_dump(struct BinTree *tree, struct SymbolTable *symbol_table);
 const char *tree_get_str_error(enum BinTreeError error);

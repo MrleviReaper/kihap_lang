@@ -1,11 +1,19 @@
 #include "log.h"
 #include "config.h"
-#include "lexer.h"
+#include "mem_allocator.h"
 #include "bin_tree.h"
+#include "lexer.h"
+#include "parser.h"
 
 int main(void)
 {
     restart_log();
+
+    if (init_allocator())
+    {
+        LOG("ERROR: can not init memory allocator: there are few memory!");
+        return 1;
+    }
 
     const char *input_filename = DEFAULT_INPUT_FILE_NAME;
 
@@ -29,8 +37,23 @@ int main(void)
     }
 
     struct BinTree tree = {};
+    Node *res_node = grammar(tokens, tokens_count, &symbol_table);
 
+    if (res_node->type == DT_ERROR)
+    {
+        struct Token error_token = tokens[res_node->data];
+        LOG("Syntax error at line %u, pos %u", error_token.line, error_token.pos);
+    }
+    else
+    {
+        tree.root = res_node;
+        tree.n_nodes = count_nodes(res_node);
+        tree_dump(&tree, &symbol_table);
+    }
+
+    free_all();
     free_symb_table(&symbol_table);
+    free_ptr(tokens);
 
     close_log();
 

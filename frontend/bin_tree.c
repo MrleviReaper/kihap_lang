@@ -1,16 +1,16 @@
 #include "bin_tree.h"
 #include <assert.h>
-#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include "mem_allocator.h"
 #include "log.h"
 #include "config.h"
 #include "graphviz.h"
 
 Node *make_new_node(enum NodeDataType type, int data, Node *left, Node *right)
 {
-    Node *new_node = (Node *)calloc(1, sizeof(Node));
+    Node *new_node = (Node *)allocate(sizeof(Node));
     if (!new_node)
     {
         FLOG("Error while allocating memory for node with value %d", data);
@@ -46,30 +46,6 @@ size_t count_nodes(Node *node)
     if (!node)
         return 0;
     return count_nodes(node->left) + count_nodes(node->right) + 1;
-}
-
-void tree_destroy(struct BinTree *tree)
-{
-    assert(tree);
-
-    if (tree->root)
-        node_destroy(&tree->root);
-
-    tree->n_nodes = 0;
-}
-
-void node_destroy(Node **node)
-{
-    assert(node);
-    assert(*node);
-
-    if ((*node)->left)
-        node_destroy(&(*node)->left);
-
-    if ((*node)->right)
-        node_destroy(&(*node)->right);
-
-    free_ptr(*node);
 }
 
 void tree_dump(struct BinTree *tree, struct SymbolTable *symbol_table)

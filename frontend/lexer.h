@@ -49,7 +49,6 @@ const char OPS_DEVIDER = ';';
 const char ARGS_DEVIDER = ',';
 const char LEFT_BRACKET = '<';
 const char RIGHT_BRACKET = '>';
-const char END_TERMINATOR = '$';
 
 enum LexerOperators
 {

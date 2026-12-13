@@ -98,9 +98,6 @@ struct Token *get_tokens_from_file(const char *filename, struct SymbolTable *sym
         case RIGHT_BRACKET:
             add_op_token(OP_RIGHT_BRACKET);
             break;
-        case END_TERMINATOR:
-            add_op_token(OP_END);
-            break;
         default:
         {
             enum LexerErrorTypes error_type =
@@ -119,6 +116,12 @@ struct Token *get_tokens_from_file(const char *filename, struct SymbolTable *sym
     }
 
     free_ptr(file_string.p);
+
+    token.token_type = TT_OP;
+    token.data = (int)OP_END;
+    token.line = line;
+    token.pos = line_pos;
+    tokens_arr[(*count)++] = token;
 
     dump_tokens(tokens_arr, *count, symbol_table);
 
@@ -244,7 +247,7 @@ static enum LexerErrorTypes handle_keyword(struct String *string,
         return LE_UNDEFINED_SYMB;
     }
 
-    if (*ind < string->length)
+    if (!check_utf8_char(curr_symb))
         *ind = prev_ind;
 
     size_t keyword_length = *ind - start_ind;
@@ -364,11 +367,10 @@ static void skip_comment(struct String *string, size_t *ind, unsigned *line, uns
     if ((string->p[*ind]) != '#')
         return;
 
+    // здесь не будет увеличения номера строки так как последний перевод строчки сьедается уже функцией
+    // skip_spaces и следовательно строка будет успешно обновлена
     while (*ind < string->length && string->p[*ind] != '\n')
         (*ind)++;
-
-    (*line)++;
-    *line_pos = 1;
 }
 
 // скип всех пробелов и комментариев
