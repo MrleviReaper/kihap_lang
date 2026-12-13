@@ -174,11 +174,17 @@ static int find_function(Node *name)
     return -1;
 }
 
+// The VM scales int literals by 1000. Keep fractional results in the VM.
+static int fits_literal(long long value)
+{
+    return value >= INT_MIN / 1000 && value <= INT_MAX / 1000;
+}
+
 static void expression(Node *n)
 {
     if (!n) fail("missing expression");
     if (is(n, "NUM")) {
-        if (n->value > INT_MAX / 1000 || n->value < INT_MIN / 1000)
+        if (!fits_literal(n->value))
             fail("literal outside VM fixed-point range");
         emit("PUSH %d", n->value);
     } else if (is(n, "ID")) {
@@ -202,6 +208,86 @@ static void expression(Node *n)
         else if (is(n, "/")) emit("DIV");
         else fail("unknown expression");
     }
+}
+
+static int literal(Node *n, int value)
+{
+    return is(n, "NUM") && n->value == value;
+}
+
+static Node *simplify_expression(Node *n)
+{
+    Node *a = n->left, *b = n->right;
+    if (!a) return n;
+    if (is(n, "SQRT") && is(a, "NUM") && a->value >= 0 && fits_literal(a->value)) {
+        int root = 0;
+        while (root * root < a->value) root++;
+        if (root * root == a->value) {
+            a->value = root;
+            return a;
+        }
+    }
+    if (!b) return n;
+
+    // Drop only neutral constants. Even 0 * f() must still execute f().
+    if ((is(n, "+") || is(n, "-")) && literal(b, 0)) return a;
+    if ((is(n, "*") || is(n, "/")) && literal(b, 1)) return a;
+    if (is(n, "+") && literal(a, 0)) return b;
+    if (is(n, "*") && literal(a, 1)) return b;
+    if (!is(a, "NUM") || !is(b, "NUM")) return n;
+
+    long long x = a->value, y = b->value, result;
+    if (!fits_literal(x) || !fits_literal(y)) return n;
+    if (is(n, "+")) result = x + y;
+    else if (is(n, "-")) result = x - y;
+    else if (is(n, "*")) result = x * y;
+    else if (is(n, "/") && y != 0 && x % y == 0) result = x / y;
+    else return n;
+    if (!fits_literal(result)) return n;
+    a->value = (int)result;
+    return a;
+}
+
+static int constant_condition(Node *test)
+{
+    if (!test || !is(test->left, "NUM") || !is(test->right, "NUM")) return -1;
+    int x = test->left->value, y = test->right->value;
+    if (!fits_literal(x) || !fits_literal(y)) return -1;
+    if (is(test, "<")) return x < y;
+    if (is(test, ">")) return x > y;
+    if (is(test, "==")) return x == y;
+    if (is(test, "!=")) return x != y;
+    return -1;
+}
+
+static int is_branches(Node *n)
+{
+    return is(n, "IF-ELSE") || is(n, "IF_ELSE");
+}
+
+static Node *optimize(Node *n)
+{
+    if (!n) return NULL;
+    int nested = is(n, "STMT") && is(n->left, "STMT");
+    n->left = optimize(n->left);
+    if (nested && !n->left) return optimize(n->right);
+    if (is(n, "STMT") && (is(n->left, "RET") || is(n->left, "BREAK"))) {
+        n->right = NULL;
+        return n;
+    }
+    n->right = optimize(n->right);
+    if (!is(n, "STMT")) return simplify_expression(n);
+
+    Node *stmt = n->left;
+    if (!is(stmt, "IF") && !is(stmt, "WHILE")) return n;
+    int truth = constant_condition(stmt->left);
+    if (truth < 0) return n;
+    if (is(stmt, "WHILE")) return truth ? n : n->right;
+    Node *branches = stmt->right;
+    if (!is_branches(branches)) fail("missing branches");
+    // Keep the selected block nested so its statement chain stays intact.
+    n->left = truth ? branches->left : branches->right;
+    return n->left ? n : n->right;
 }
 
 static void branch_false(Node *n, int target)
@@ -253,7 +339,7 @@ static void block(Node *list, int stop)
             emit("JMP :L%d", start);
             emit(":L%d", end);
         } else if (is(n, "IF")) {
-            if (!is(b, "IF-ELSE") && !is(b, "IF_ELSE")) fail("missing branches");
+            if (!is_branches(b)) fail("missing branches");
             int other = ++serial;
             branch_false(a, other);
             block(b->left, stop);
@@ -306,14 +392,20 @@ static void generate(Node *root)
 
 int main(int argc, char **argv)
 {
+    int skip = argc == 4 && !strcmp(argv[1], "--no-opt");
+    if (skip) {
+        argv++;
+        argc--;
+    }
     if (argc != 3 || !strcmp(argv[1], argv[2])) {
-        fprintf(stderr, "Usage: backend input.ast output.asm\n");
+        fprintf(stderr, "Usage: backend [--no-opt] input.ast output.asm\n");
         return 1;
     }
     input = fopen(argv[1], "r");
     if (!input) { perror(argv[1]); return 1; }
     Node *root = read_tree();
     fclose(input);
+    if (!skip) root = optimize(root);
     generate(root);
     FILE *out = fopen(argv[2], "w");
     if (!out) { perror(argv[2]); return 1; }
