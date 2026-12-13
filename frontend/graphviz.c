@@ -7,15 +7,15 @@
 #include "lexer.h"
 #include "config.h"
 
-static void draw_node(Node *node, FILE *file, struct SymbolTable *symbol_table);
+static void draw_node(Node *node, FILE *file, struct NamesTable *names_table);
 static const char *graph_get_str_operator_node(enum OperatorNodes node);
 
-int write_graph(struct BinTree *tree, const char *filename, struct SymbolTable *symbol_table)
+int write_graph(struct BinTree *tree, const char *filename, struct NamesTable *names_table)
 {
     assert(tree);
     assert(filename);
 
-    if (generate_graph_file(tree, symbol_table))
+    if (generate_graph_file(tree, names_table))
     {
         FLOG("Error: can not generate graph");
         return 1;
@@ -32,7 +32,7 @@ int write_graph(struct BinTree *tree, const char *filename, struct SymbolTable *
     return 0;
 }
 
-int generate_graph_file(struct BinTree *tree, struct SymbolTable *symbol_table)
+int generate_graph_file(struct BinTree *tree, struct NamesTable *names_table)
 {
     assert(tree);
 
@@ -47,7 +47,7 @@ int generate_graph_file(struct BinTree *tree, struct SymbolTable *symbol_table)
     fprintf(file, "  rankdir = TB;\n  nodesep=0.6;\n  ranksep=1.0;\n  node [shape = Mrecord; style = filled;];\n\n");
 
     if (tree->root)
-        draw_node(tree->root, file, symbol_table);
+        draw_node(tree->root, file, names_table);
 
     fprintf(file, "}\n");
     fclose(file);
@@ -55,7 +55,7 @@ int generate_graph_file(struct BinTree *tree, struct SymbolTable *symbol_table)
     return 0;
 }
 
-static void draw_node(Node *node, FILE *file, struct SymbolTable *symbol_table)
+static void draw_node(Node *node, FILE *file, struct NamesTable *names_table)
 {
     assert(node);
     assert(file);
@@ -68,7 +68,7 @@ static void draw_node(Node *node, FILE *file, struct SymbolTable *symbol_table)
         break;
     case DT_ID:
         fprintf(file, "  V%p [fontsize=%d; fontcolor=\"%s\"; label = \"{type = %s | %s [%d]}\"; fillcolor=\"%s\"; color=\"%s\"]\n",
-                node, NODE_FONT_SIZE, NODE_FONT_COLOR, tree_get_str_node_data_type(node->type), get_symbol_by_id(symbol_table, node->data).name, node->data, ID_FILL_COLOR, ID_COLOR);
+                node, NODE_FONT_SIZE, NODE_FONT_COLOR, tree_get_str_node_data_type(node->type), get_name_by_id(names_table, node->data).name, node->data, ID_FILL_COLOR, ID_COLOR);
         break;
     case DT_STMT:
         fprintf(file, "  V%p [fontsize=%d; fontcolor=\"%s\"; label = \"{type = %s | %s}\"; fillcolor=\"%s\"; color=\"%s\"]\n",
@@ -89,14 +89,14 @@ static void draw_node(Node *node, FILE *file, struct SymbolTable *symbol_table)
 
     if (node->left)
     {
-        draw_node(node->left, file, symbol_table);
+        draw_node(node->left, file, names_table);
         fprintf(file, "  V%p -> V%p [fontsize=%d; fontcolor=\"%s\"; label=\"%s\"; color=\"%s\";]\n",
                 node, node->left, ARROW_HINT_FONT_SIZE, LEFT_EDGE_COLOR, "L", LEFT_EDGE_COLOR);
     }
 
     if (node->right)
     {
-        draw_node(node->right, file, symbol_table);
+        draw_node(node->right, file, names_table);
         fprintf(file, "  V%p -> V%p [fontsize=%d; fontcolor=\"%s\"; label=\"%s\"; color=\"%s\";]\n",
                 node, node->right, ARROW_HINT_FONT_SIZE, RIGHT_EDGE_COLOR, "R", RIGHT_EDGE_COLOR);
     }

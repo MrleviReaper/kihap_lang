@@ -17,14 +17,14 @@ int main(void)
 
     const char *input_filename = DEFAULT_INPUT_FILE_NAME;
 
-    struct Symbol symbol_arr[MAX_SYMBOLS_COUNT] = {};
-    struct SymbolTable symbol_table = {.table = symbol_arr};
+    struct Name names_arr[MAX_NAMES_COUNT] = {};
+    struct NamesTable names_table = {.table = names_arr};
 
     size_t tokens_count = 0;
     struct LexerError lexer_error = {};
 
     struct Token *tokens = get_tokens_from_file(input_filename,
-                                                &symbol_table,
+                                                &names_table,
                                                 &tokens_count,
                                                 &lexer_error);
 
@@ -37,7 +37,7 @@ int main(void)
     }
 
     struct BinTree tree = {};
-    Node *res_node = grammar(tokens, tokens_count, &symbol_table);
+    Node *res_node = grammar(tokens, tokens_count, &names_table);
 
     if (res_node->type == DT_ERROR)
     {
@@ -48,11 +48,11 @@ int main(void)
     {
         tree.root = res_node;
         tree.n_nodes = count_nodes(res_node);
-        tree_dump(&tree, &symbol_table);
+        tree_dump(&tree, &names_table);
     }
 
     free_all();
-    free_symb_table(&symbol_table);
+    free_symb_table(&names_table);
     free_ptr(tokens);
 
     close_log();

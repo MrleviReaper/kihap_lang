@@ -70,7 +70,7 @@ struct ParserData
 {
     struct Token *tokens;
     size_t count;
-    struct SymbolTable *symbol_table;
+    struct NamesTable *names_table;
     size_t index;
     int loop_depth;
 };
@@ -106,7 +106,7 @@ struct ParserData
 #define is_break (curr_token.token_type == TT_OP && curr_token.data == (int)OP_BREAK)
 #define is_func (curr_token.token_type == TT_OP && curr_token.data == (int)OP_FUNC)
 
-Node *grammar(struct Token *tokens, size_t count, struct SymbolTable *symbol_table);
+Node *grammar(struct Token *tokens, size_t count, struct NamesTable *names_table);
 Node *program(struct ParserData *data);
 Node *func(struct ParserData *data);
 Node *block(struct ParserData *data);

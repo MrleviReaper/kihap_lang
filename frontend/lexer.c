@@ -14,11 +14,11 @@ static void skip_spaces(struct String *string, size_t *ind, unsigned *line, unsi
 static void skip_comment(struct String *string, size_t *ind, unsigned *line, unsigned *line_pos);
 static void skip_fignya(struct String *string, size_t *ind, unsigned *line, unsigned *line_pos);
 static enum LexerErrorTypes handle_keyword(struct String *string, size_t *ind,
-                                           struct SymbolTable *symb_table,
+                                           struct NamesTable *symb_table,
                                            struct Token *token, unsigned *line, unsigned *line_pos);
 static uint32_t next_utf8(struct String *string, size_t *ind);
 static int check_utf8_char(uint32_t c);
-static int get_variable_id(const char *s, struct SymbolTable *symb_table);
+static int get_variable_id(const char *s, struct NamesTable *symb_table);
 
 #define handle_number()                          \
     {                                            \
@@ -53,10 +53,10 @@ static int get_variable_id(const char *s, struct SymbolTable *symb_table);
         line_pos++;                                \
     }
 
-struct Token *get_tokens_from_file(const char *filename, struct SymbolTable *symbol_table, size_t *count, struct LexerError *error)
+struct Token *get_tokens_from_file(const char *filename, struct NamesTable *names_table, size_t *count, struct LexerError *error)
 {
     assert(filename);
-    assert(symbol_table);
+    assert(names_table);
     assert(count);
     assert(error);
 
@@ -101,7 +101,7 @@ struct Token *get_tokens_from_file(const char *filename, struct SymbolTable *sym
         default:
         {
             enum LexerErrorTypes error_type =
-                handle_keyword(&file_string, &ind, symbol_table, &token, &line, &line_pos);
+                handle_keyword(&file_string, &ind, names_table, &token, &line, &line_pos);
             if (error_type != LE_OK)
             {
                 LOG("Error while parsing file %s at line %u, pos %u", filename, line, line_pos);
@@ -123,7 +123,7 @@ struct Token *get_tokens_from_file(const char *filename, struct SymbolTable *sym
     token.pos = line_pos;
     tokens_arr[(*count)++] = token;
 
-    dump_tokens(tokens_arr, *count, symbol_table);
+    dump_tokens(tokens_arr, *count, names_table);
 
     struct Token *p = (struct Token *)calloc(*count, sizeof(struct Token));
     if (!p)
@@ -136,7 +136,7 @@ struct Token *get_tokens_from_file(const char *filename, struct SymbolTable *sym
     return (struct Token *)memcpy(p, tokens_arr, sizeof(struct Token) * *count);
 }
 
-void dump_tokens(struct Token *tokens, size_t count, struct SymbolTable *symbol_table)
+void dump_tokens(struct Token *tokens, size_t count, struct NamesTable *names_table)
 {
     assert(tokens);
 
@@ -146,14 +146,14 @@ void dump_tokens(struct Token *tokens, size_t count, struct SymbolTable *symbol_
     for (size_t i = 0; i < count; i++)
     {
         flog_non_formatted("    ");
-        dump_token(tokens + i, symbol_table);
+        dump_token(tokens + i, names_table);
         flog_non_formatted("\n");
     }
 
     flog_non_formatted("]\n\n");
 }
 
-void dump_token(struct Token *token, struct SymbolTable *symbol_table)
+void dump_token(struct Token *token, struct NamesTable *names_table)
 {
     assert(token);
 
@@ -165,7 +165,7 @@ void dump_token(struct Token *token, struct SymbolTable *symbol_table)
         flog_non_formatted("data = %d, ", token->data);
         break;
     case TT_ID:
-        flog_non_formatted("data = \"%s\"(%d), ", symbol_table->table[token->data], token->data);
+        flog_non_formatted("data = \"%s\"(%d), ", names_table->table[token->data], token->data);
         break;
     case TT_OP:
         flog_non_formatted("data = \"%s\", ", get_str_operator((enum LexerOperators)token->data));
@@ -178,14 +178,14 @@ void dump_token(struct Token *token, struct SymbolTable *symbol_table)
     flog_non_formatted("line = %d, pos = %d}", token->line, token->pos);
 }
 
-struct Symbol get_symbol_by_id(struct SymbolTable *symbol_table, int id)
+struct Name get_name_by_id(struct NamesTable *names_table, int id)
 {
-    assert(symbol_table);
-    assert(id < (int)symbol_table->length);
-    return symbol_table->table[id];
+    assert(names_table);
+    assert(id < (int)names_table->length);
+    return names_table->table[id];
 }
 
-void free_symb_table(struct SymbolTable *symb_table)
+void free_symb_table(struct NamesTable *symb_table)
 {
     assert(symb_table);
     for (size_t i = 0; i < symb_table->length; i++)
@@ -210,7 +210,7 @@ const char *get_str_lexer_error(struct LexerError *error)
 
 static enum LexerErrorTypes handle_keyword(struct String *string,
                                            size_t *ind,
-                                           struct SymbolTable *symb_table,
+                                           struct NamesTable *symb_table,
                                            struct Token *token,
                                            unsigned *line,
                                            unsigned *line_pos)
@@ -316,19 +316,19 @@ static int check_utf8_char(uint32_t c)
     return is_rus || is_eng || c == '_' || c == '-';
 }
 
-static int get_variable_id(const char *s, struct SymbolTable *symb_table)
+static int get_variable_id(const char *s, struct NamesTable *symb_table)
 {
     assert(s);
     assert(symb_table);
 
     for (size_t i = 0; i < symb_table->length; i++)
     {
-        struct Symbol symb = symb_table->table[i];
+        struct Name symb = symb_table->table[i];
         if (!strcmp(s, symb.name))
             return symb.id;
     }
 
-    struct Symbol new_tbl_symb = {.name = s, .id = (int)symb_table->length};
+    struct Name new_tbl_symb = {.name = s, .id = (int)symb_table->length};
     symb_table->table[symb_table->length++] = new_tbl_symb;
     return new_tbl_symb.id;
 }

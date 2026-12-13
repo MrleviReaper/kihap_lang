@@ -6,15 +6,15 @@
 
 static Node *block_body(struct ParserData *data);
 
-Node *grammar(struct Token *tokens, size_t count, struct SymbolTable *symbol_table)
+Node *grammar(struct Token *tokens, size_t count, struct NamesTable *names_table)
 {
     assert(tokens);
-    assert(symbol_table);
+    assert(names_table);
 
     struct ParserData data = {
         .tokens = tokens,
         .count = count,
-        .symbol_table = symbol_table,
+        .names_table = names_table,
         .index = 0,
         .loop_depth = 0,
     };

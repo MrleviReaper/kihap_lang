@@ -26,7 +26,7 @@ const int ARROW_HINT_FONT_SIZE = 14;
 static const char *LEFT_EDGE_COLOR = "#c87d2c";
 static const char *RIGHT_EDGE_COLOR = "#44a1ff";
 
-int write_graph(struct BinTree *tree, const char *filename, struct SymbolTable *symbol_table);
-int generate_graph_file(struct BinTree *tree, struct SymbolTable *symbol_table);
+int write_graph(struct BinTree *tree, const char *filename, struct NamesTable *names_table);
+int generate_graph_file(struct BinTree *tree, struct NamesTable *names_table);
 
 #endif // GRAPHVIZ_H

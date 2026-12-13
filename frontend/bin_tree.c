@@ -48,7 +48,7 @@ size_t count_nodes(Node *node)
     return count_nodes(node->left) + count_nodes(node->right) + 1;
 }
 
-void tree_dump(struct BinTree *tree, struct SymbolTable *symbol_table)
+void tree_dump(struct BinTree *tree, struct NamesTable *names_table)
 {
     assert(tree);
 
@@ -80,7 +80,7 @@ void tree_dump(struct BinTree *tree, struct SymbolTable *symbol_table)
         return;
     }
 
-    if (write_graph(tree, filename, symbol_table))
+    if (write_graph(tree, filename, names_table))
     {
         FLOG("Error: cant write write graph to file %s", filename);
         return;

@@ -156,31 +156,31 @@ struct Token
     unsigned pos;
 };
 
-struct Symbol
+struct Name
 {
     const char *name;
     int id;
 };
 
-struct SymbolTable
+struct NamesTable
 {
-    struct Symbol *table;
+    struct Name *table;
     size_t length;
 };
 
 const size_t MAX_TOKENS_COUNT = 10000;
-const size_t MAX_SYMBOLS_COUNT = 100;
+const size_t MAX_NAMES_COUNT = 500;
 
 const uint32_t UTF8_UNKNOWN_SYMB = 0xFFFD;
 
-struct Token *get_tokens_from_file(const char *filename, struct SymbolTable *symbol_table, size_t *count,
+struct Token *get_tokens_from_file(const char *filename, struct NamesTable *names_table, size_t *count,
                                    struct LexerError *error);
 
-struct Symbol get_symbol_by_id(struct SymbolTable *symbol_table, int id);
-void free_symb_table(struct SymbolTable *symb_table);
+struct Name get_name_by_id(struct NamesTable *names_table, int id);
+void free_symb_table(struct NamesTable *symb_table);
 
-void dump_tokens(struct Token *tokens, size_t count, struct SymbolTable *symbol_table);
-void dump_token(struct Token *token, struct SymbolTable *symbol_table);
+void dump_tokens(struct Token *tokens, size_t count, struct NamesTable *names_table);
+void dump_token(struct Token *token, struct NamesTable *names_table);
 
 const char *get_str_operator(enum LexerOperators op);
 const char *get_str_token_type(struct Token *token);
