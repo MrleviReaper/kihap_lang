@@ -168,7 +168,7 @@ struct SymbolTable
     size_t length;
 };
 
-const size_t MAX_TOKENS_COUNT = 1000;
+const size_t MAX_TOKENS_COUNT = 10000;
 const size_t MAX_SYMBOLS_COUNT = 100;
 
 const uint32_t UTF8_UNKNOWN_SYMB = 0xFFFD;

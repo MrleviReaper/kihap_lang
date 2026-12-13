@@ -4,24 +4,226 @@
 #include "lexer.h"
 #include "bin_tree.h"
 
+static Node *block_body(struct ParserData *data);
+
 Node *grammar(struct Token *tokens, size_t count, struct SymbolTable *symbol_table)
 {
     assert(tokens);
     assert(symbol_table);
 
-    struct ParserData data = {.tokens = tokens,
-                              .count = count,
-                              .symbol_table = symbol_table,
-                              .index = 0};
+    struct ParserData data = {
+        .tokens = tokens,
+        .count = count,
+        .symbol_table = symbol_table,
+        .index = 0,
+        .loop_depth = 0,
+    };
 
-    Node *result = assignation(&data);
-    if (!is_end || result->type == DT_ERROR)
+    Node *result = program(&data);
+    if (!is_end || !result)
     {
-        result->type = DT_ERROR;
-        result->data = (int)data.index;
+        result = make_new_node(DT_ERROR, (int)data.index, NULL, NULL);
     }
 
     return result;
+}
+
+Node *program(struct ParserData *data)
+{
+    assert(data);
+
+    Node *res = func(data);
+    Node **additional_node = &res;
+    while (*additional_node)
+    {
+        (*additional_node)->right = func(data);
+        additional_node = &((*additional_node)->right);
+    }
+    return res;
+}
+
+Node *func(struct ParserData *data)
+{
+    assert(data);
+
+    if (!is_func)
+        return NULL;
+    data->index++;
+
+    Node *func_name = id(data);
+    check_error(func_name);
+
+    if (!is_func_args)
+        return NULL;
+    data->index++;
+
+    Node *arg_node = id(data);
+
+    Node *func_body = block(data);
+    check_error(func_body);
+
+    Node *func_header = make_new_node(DT_STMT, NODE_FUNC_HEADER, func_name, arg_node);
+    Node *func_node = make_new_node(DT_OP, NODE_FUNC, func_header, func_body);
+
+    return make_new_node(DT_STMT, NODE_FUNC_STATEMENT, func_node, NULL);
+}
+
+Node *block(struct ParserData *data)
+{
+    assert(data);
+
+    if (!is_block_start)
+        return NULL;
+    data->index++;
+
+    Node *res = block_body(data);
+    Node **additional_node = &res;
+    while (*additional_node)
+    {
+        (*additional_node)->right = block_body(data);
+        additional_node = &((*additional_node)->right);
+    }
+
+    if (!is_block_end)
+        return NULL;
+    data->index++;
+
+    return res;
+}
+
+static Node *block_body(struct ParserData *data)
+{
+    assert(data);
+
+    Node *res = NULL;
+
+    if (is_block_start)
+    {
+        res = block(data);
+    }
+    else if (is_if)
+    {
+        res = if_else(data);
+    }
+    else if (is_while)
+    {
+        res = while_loop(data);
+    }
+    else
+    {
+        res = op(data);
+    }
+    check_error(res);
+
+    return make_new_node(DT_STMT, NODE_STATEMENT, res, NULL);
+}
+
+Node *if_else(struct ParserData *data)
+{
+    assert(data);
+
+    if (!is_if)
+        return NULL;
+
+    Node *if_node = make_node_by_token(&curr_token);
+    data->index++;
+
+    if (!is_left_bracket)
+        return NULL;
+    data->index++;
+
+    Node *eq = bool_expression(data);
+    check_error(eq);
+
+    if (!is_right_bracket)
+        return NULL;
+    data->index++;
+
+    Node *if_block = block(data);
+    check_error(if_block);
+
+    Node *else_block = NULL;
+
+    if (is_else)
+    {
+        data->index++;
+        else_block = block(data);
+        check_error(else_block);
+    }
+
+    if_node->left = eq;
+    if_node->right = make_new_node(DT_OP, (enum OperatorNodes)NODE_IF_ELSE, if_block, else_block);
+    return if_node;
+}
+
+Node *while_loop(struct ParserData *data)
+{
+    assert(data);
+
+    if (!is_while)
+        return NULL;
+
+    Node *while_op = make_node_by_token(&curr_token);
+    data->index++;
+
+    if (!is_left_bracket)
+        return NULL;
+    data->index++;
+
+    Node *eq = bool_expression(data);
+    check_error(eq);
+
+    if (!is_right_bracket)
+        return NULL;
+    data->index++;
+
+    data->loop_depth++;
+    Node *wh_block_node = block(data);
+    data->loop_depth--;
+    check_error(wh_block_node);
+
+    while_op->left = eq;
+    while_op->right = wh_block_node;
+    return while_op;
+}
+
+Node *op(struct ParserData *data)
+{
+    assert(data);
+
+    Node *res = NULL;
+
+    if (is_call)
+    {
+        res = call(data);
+    }
+    else if (is_init)
+    {
+        res = init(data);
+    }
+    else if (is_io)
+    {
+        res = io(data);
+    }
+    else if (is_ret)
+    {
+        res = ret(data);
+    }
+    else if (is_break)
+    {
+        res = break_loop(data);
+    }
+    else
+    {
+        res = assignation(data);
+    }
+    check_error(res);
+
+    if (!is_devider)
+        return NULL;
+    data->index++;
+
+    return res;
 }
 
 Node *assignation(struct ParserData *data)
@@ -32,7 +234,7 @@ Node *assignation(struct ParserData *data)
     check_error(res1);
 
     if (!is_assignation)
-        return error_node;
+        return NULL;
 
     Node *op = make_node_by_token(&curr_token);
     data->index++;
@@ -45,16 +247,131 @@ Node *assignation(struct ParserData *data)
     return op;
 }
 
+Node *call(struct ParserData *data)
+{
+    assert(data);
+
+    if (!is_call)
+        return NULL;
+
+    Node *call_node = make_node_by_token(&curr_token);
+    data->index++;
+
+    Node *id_node = id(data);
+    check_error(id_node);
+
+    if (!is_func_args)
+        return NULL;
+    data->index++;
+
+    // нет проверки check_error, так как аргументов может и не быть
+    Node *args_node = expression(data);
+
+    call_node->left = id_node;
+    call_node->right = args_node;
+    return call_node;
+}
+
+Node *init(struct ParserData *data)
+{
+    assert(data);
+
+    if (!is_init)
+        return NULL;
+
+    Node *var_node = make_node_by_token(&curr_token);
+    data->index++;
+
+    Node *id_node = id(data);
+    check_error(id_node);
+
+    var_node->left = id_node;
+    return var_node;
+}
+
+Node *io(struct ParserData *data)
+{
+    assert(data);
+
+    if (!is_io)
+        return NULL;
+
+    Node *op_node = make_node_by_token(&curr_token);
+    data->index++;
+
+    Node *id_node = id(data);
+    check_error(id_node);
+
+    op_node->left = id_node;
+    return op_node;
+}
+
+Node *ret(struct ParserData *data)
+{
+    assert(data);
+
+    if (!is_ret)
+        return NULL;
+
+    Node *op_node = make_node_by_token(&curr_token);
+    data->index++;
+
+    Node *expr_node = expression(data);
+    check_error(expr_node);
+
+    op_node->left = expr_node;
+    return op_node;
+}
+
+Node *break_loop(struct ParserData *data)
+{
+    assert(data);
+
+    if (!is_break)
+        return NULL;
+
+    if (!data->loop_depth)
+        return NULL;
+
+    Node *op_node = make_node_by_token(&curr_token);
+    data->index++;
+
+    return op_node;
+}
+
+Node *bool_expression(struct ParserData *data)
+{
+    assert(data);
+
+    Node *left = expression(data);
+    check_error(left);
+
+    if (!is_comp)
+        return NULL;
+
+    Node *op = make_node_by_token(&curr_token);
+    data->index++;
+
+    Node *right = expression(data);
+    check_error(right);
+
+    op->left = left;
+    op->right = right;
+    return op;
+}
+
 Node *expression(struct ParserData *data)
 {
     assert(data);
 
-    Node *res1 = term(data); // в случае ошибки все равно не зайдет в цикл так что можно не проверять
+    Node *res1 = term(data);
+    check_error(res1);
     while (is_add_sub)
     {
         Node *op = make_node_by_token(&curr_token);
         data->index++;
         Node *res2 = term(data);
+        check_error(res2);
         op->left = res1;
         op->right = res2;
         res1 = op;
@@ -66,12 +383,14 @@ Node *term(struct ParserData *data)
 {
     assert(data);
 
-    Node *res1 = factor(data); // в случае ошибки все равно не зайдет в цикл так что можно не проверять
+    Node *res1 = factor(data);
+    check_error(res1);
     while (is_mul_div)
     {
         Node *op = make_node_by_token(&curr_token);
         data->index++;
         Node *res2 = factor(data);
+        check_error(res2);
         op->left = res1;
         op->right = res2;
         res1 = op;
@@ -93,9 +412,13 @@ Node *factor(struct ParserData *data)
         check_error(res);
 
         if (!is_right_bracket)
-            return error_node;
+            return NULL;
 
         data->index++;
+    }
+    else if (is_call)
+    {
+        res = call(data);
     }
     else if (is_id)
     {
@@ -118,20 +441,20 @@ Node *unary_op(struct ParserData *data)
     assert(data);
 
     if (!is_unary)
-        return error_node;
+        return NULL;
 
     Node *res = make_node_by_token(&curr_token);
 
     data->index++;
     if (!is_left_bracket)
-        return error_node;
+        return NULL;
     data->index++;
 
     Node *arg = expression(data);
     check_error(arg);
 
     if (!is_right_bracket)
-        return error_node;
+        return NULL;
     data->index++;
 
     res->left = arg;
@@ -149,7 +472,7 @@ Node *num(struct ParserData *data)
         return res;
     }
     else
-        return error_node;
+        return NULL;
 }
 
 Node *id(struct ParserData *data)
@@ -163,7 +486,7 @@ Node *id(struct ParserData *data)
         return res;
     }
     else
-        return error_node;
+        return NULL;
 }
 
 Node *make_node_by_token(struct Token *token)
@@ -211,17 +534,19 @@ Node *make_node_by_token(struct Token *token)
             return make_new_node(DT_OP, (int)NODE_FUNC, NULL, NULL);
         case OP_RET:
             return make_new_node(DT_OP, (int)NODE_RET, NULL, NULL);
+        case OP_CALL:
+            return make_new_node(DT_OP, (int)NODE_CALL, NULL, NULL);
         case OP_INPUT:
             return make_new_node(DT_OP, (int)NODE_INPUT, NULL, NULL);
         case OP_OUTPUT:
             return make_new_node(DT_OP, (int)NODE_OUTPUT, NULL, NULL);
         default:
-            LOG("WARNING: incorrect token op type to make node, return error!");
-            return error_node;
+            LOG("WARNING: incorrect token op type to make node, return NULL!");
+            return NULL;
         }
     default:
         LOG("БЛЯЯЯЯЯ ЧЕ ЗА ХУЙНЯ Я ЕЕ МАМУ ЕБАЛ");
-        return error_node;
+        return NULL;
     }
 }
 

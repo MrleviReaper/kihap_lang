@@ -8,6 +8,7 @@
 #include "config.h"
 
 static void draw_node(Node *node, FILE *file, struct SymbolTable *symbol_table);
+static const char *graph_get_str_operator_node(enum OperatorNodes node);
 
 int write_graph(struct BinTree *tree, const char *filename, struct SymbolTable *symbol_table)
 {
@@ -75,7 +76,7 @@ static void draw_node(Node *node, FILE *file, struct SymbolTable *symbol_table)
         break;
     case DT_OP:
         fprintf(file, "  V%p [fontsize=%d; fontcolor=\"%s\"; label = \"{type = %s | %s}\"; fillcolor=\"%s\"; color=\"%s\"]\n",
-                node, NODE_FONT_SIZE, NODE_FONT_COLOR, tree_get_str_node_data_type(node->type), get_str_operator_node((enum OperatorNodes)node->data), OP_FILL_COLOR, OP_COLOR);
+                node, NODE_FONT_SIZE, NODE_FONT_COLOR, tree_get_str_node_data_type(node->type), graph_get_str_operator_node((enum OperatorNodes)node->data), OP_FILL_COLOR, OP_COLOR);
         break;
     case DT_ERROR:
         fprintf(file, "  V%p [fontsize=%d; fontcolor=\"%s\"; label = \"{type = %s |%d}\"; fillcolor=\"%s\"; color=\"%s\"]\n",
@@ -99,4 +100,14 @@ static void draw_node(Node *node, FILE *file, struct SymbolTable *symbol_table)
         fprintf(file, "  V%p -> V%p [fontsize=%d; fontcolor=\"%s\"; label=\"%s\"; color=\"%s\";]\n",
                 node, node->right, ARROW_HINT_FONT_SIZE, RIGHT_EDGE_COLOR, "R", RIGHT_EDGE_COLOR);
     }
+}
+
+static const char *graph_get_str_operator_node(enum OperatorNodes node)
+{
+    const char *s = get_str_operator_node(node);
+    if (s[0] == '>')
+        return "\\>";
+    if (s[0] == '<')
+        return "\\<";
+    return s;
 }

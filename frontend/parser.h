@@ -72,15 +72,15 @@ struct ParserData
     size_t count;
     struct SymbolTable *symbol_table;
     size_t index;
+    int loop_depth;
 };
 
-#define check_error(node)           \
-    {                               \
-        if (node->type == DT_ERROR) \
-            return node;            \
+#define check_error(node) \
+    {                     \
+        if (!node)        \
+            return node;  \
     }
 
-#define error_node make_new_node(DT_ERROR, 0, NULL, NULL)
 #define is_end (tokens[data.index].token_type == TT_OP && tokens[data.index].data == (int)OP_END)
 #define curr_token (data->tokens[data->index])
 #define is_id (curr_token.token_type == TT_ID)
@@ -91,10 +91,36 @@ struct ParserData
 #define is_left_bracket (curr_token.token_type == TT_OP && curr_token.data == (int)OP_LEFT_BRACKET)
 #define is_right_bracket (curr_token.token_type == TT_OP && curr_token.data == (int)OP_RIGHT_BRACKET)
 #define is_assignation (curr_token.token_type == TT_OP && curr_token.data == (int)OP_ASSIGN)
+#define is_call (curr_token.token_type == TT_OP && curr_token.data == (int)OP_CALL)
+#define is_func_args (curr_token.token_type == TT_OP && curr_token.data == (int)OP_FUNC_ARGS)
+#define is_devider (curr_token.token_type == TT_OP && curr_token.data == (int)OP_DEVIDER)
+#define is_init (curr_token.token_type == TT_OP && curr_token.data == (int)OP_VAR)
+#define is_io (curr_token.token_type == TT_OP && (curr_token.data == (int)OP_INPUT || curr_token.data == (int)OP_OUTPUT))
+#define is_ret (curr_token.token_type == TT_OP && curr_token.data == (int)OP_RET)
+#define is_comp (curr_token.token_type == TT_OP && (curr_token.data == (int)OP_GT || curr_token.data == (int)OP_LT || curr_token.data == (int)OP_EQ || curr_token.data == (int)OP_NEQ))
+#define is_block_start (curr_token.token_type == TT_OP && curr_token.data == (int)OP_START_BLOCK)
+#define is_block_end (curr_token.token_type == TT_OP && curr_token.data == (int)OP_END_BLOCK)
+#define is_if (curr_token.token_type == TT_OP && curr_token.data == (int)OP_IF)
+#define is_else (curr_token.token_type == TT_OP && curr_token.data == (int)OP_ELSE)
+#define is_while (curr_token.token_type == TT_OP && curr_token.data == (int)OP_WHILE)
+#define is_break (curr_token.token_type == TT_OP && curr_token.data == (int)OP_BREAK)
+#define is_func (curr_token.token_type == TT_OP && curr_token.data == (int)OP_FUNC)
 
 Node *grammar(struct Token *tokens, size_t count, struct SymbolTable *symbol_table);
+Node *program(struct ParserData *data);
+Node *func(struct ParserData *data);
+Node *block(struct ParserData *data);
+Node *if_else(struct ParserData *data);
+Node *while_loop(struct ParserData *data);
+Node *op(struct ParserData *data);
 Node *assignation(struct ParserData *data);
+Node *call(struct ParserData *data);
+Node *init(struct ParserData *data);
+Node *io(struct ParserData *data);
+Node *ret(struct ParserData *data);
+Node *break_loop(struct ParserData *data);
 Node *expression(struct ParserData *data);
+Node *bool_expression(struct ParserData *data);
 Node *term(struct ParserData *data);
 Node *factor(struct ParserData *data);
 Node *unary_op(struct ParserData *data);
