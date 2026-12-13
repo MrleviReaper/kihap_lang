@@ -1,4 +1,5 @@
 #include "parser.h"
+#include "parser_messages.h"
 #include <assert.h>
 #include "log.h"
 #include "lexer.h"
@@ -57,7 +58,10 @@ Node *func(struct ParserData *data)
     check_error(func_name);
 
     if (is_dublicate(data->symbol_table, func_name->data))
+    {
+        dublicate_message(data, func_name->data);
         return NULL;
+    }
 
     if (!is_func_args)
         return NULL;
@@ -265,7 +269,10 @@ Node *assignation(struct ParserData *data)
 
     int variable_id = get_variable(data->symbol_table, res1->data);
     if (variable_id < 0)
+    {
+        name_not_found_message(data, res1->data);
         return NULL;
+    }
 
     res1->unique_id = variable_id;
 
@@ -298,7 +305,10 @@ Node *call(struct ParserData *data)
 
     int unique_id = get_function(data->symbol_table, id_node->data, n_args);
     if (unique_id < 0)
+    {
+        name_not_found_message(data, id_node->data);
         return NULL;
+    }
 
     id_node->unique_id = unique_id;
 
@@ -330,7 +340,10 @@ Node *init(struct ParserData *data)
     }
 
     if (is_dublicate(data->symbol_table, id_node->data))
+    {
+        dublicate_message(data, id_node->data);
         return NULL;
+    }
 
     struct Symbol symb = add_variable(data->symbol_table, id_node->data);
     id_node->unique_id = symb.unique_id;
@@ -355,7 +368,10 @@ Node *io(struct ParserData *data)
 
     int variable_id = get_variable(data->symbol_table, id_node->data);
     if (variable_id < 0)
-        return 0;
+    {
+        name_not_found_message(data, id_node->data);
+        return NULL;
+    }
 
     id_node->unique_id = variable_id;
 

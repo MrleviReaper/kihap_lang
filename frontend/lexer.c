@@ -109,7 +109,7 @@ struct Token *get_tokens(struct String *file_string, struct NamesTable *names_ta
     token.token_type = TT_OP;
     token.data = (int)OP_END;
     token.line = line;
-    token.pos = line_pos;
+    token.pos = ++line_pos;
     tokens_arr[(*count)++] = token;
 
     dump_tokens(tokens_arr, *count, names_table);
@@ -170,7 +170,7 @@ void dump_token(struct Token *token, struct NamesTable *names_table)
 struct Name get_name_by_id(struct NamesTable *names_table, int id)
 {
     assert(names_table);
-    assert(id < (int)names_table->length);
+    assert(0 <= id && id < (int)names_table->length);
     return names_table->table[id];
 }
 
