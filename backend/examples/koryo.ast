@@ -1,0 +1,12 @@
+AST file, check format on https://github.com/mathusha2023/kihap_lang
+
+(NAMES
+    (0 корё)
+    (1 боец)
+    (2 результ)
+    (3 айка)
+    (4 тэгук-иль-джан)
+    (5 гойда)
+)
+
+(FUNC_STMT (FUNC (FUNC_HEADER (ID 0 0) (ID 1 1)) (STMT (VAR (ID 2 2) (NUM 1)) (STMT (VAR (ID 3 3) (NUM 2)) (STMT (WHILE (< (ID 3 3) (ID 1 1)) (STMT (= (ID 2 2) (* (ID 2 2) (ID 3 3))) (STMT (= (ID 3 3) (+ (ID 3 3) (NUM 1))) NIL))) (STMT (= (ID 2 2) (* (ID 2 2) (ID 3 3))) (STMT (RET (ID 2 2) NIL) NIL)))))) (FUNC_STMT (FUNC (FUNC_HEADER (ID 4 4) NIL) (STMT (VAR (ID 5 5) NIL) (STMT (INPUT (ID 5 5) NIL) (STMT (VAR (ID 1 6) (CALL (ID 0 0) (ID 5 5))) (STMT (OUTPUT (ID 1 6) NIL) NIL))))) NIL))

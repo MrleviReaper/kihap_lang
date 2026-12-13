@@ -1,0 +1,60 @@
+CALL :f1
+HLT
+:f0
+POP AX
+PUSH [0]
+PUSH [1]
+PUSH [2]
+PUSH AX
+POP [0]
+PUSH 1
+POP [1]
+PUSH 2
+POP [2]
+:L1
+PUSH [2]
+PUSH [0]
+JAE :L2
+PUSH [1]
+PUSH [2]
+MUL
+POP [1]
+PUSH [2]
+PUSH 1
+ADD
+POP [2]
+JMP :L1
+:L2
+PUSH [1]
+PUSH [2]
+MUL
+POP [1]
+PUSH [1]
+POP DX
+JMP :r0
+PUSH 0
+POP DX
+:r0
+POP [2]
+POP [1]
+POP [0]
+RET
+:f1
+PUSH [0]
+PUSH [1]
+PUSH 0
+POP [0]
+IN
+POP [0]
+PUSH [0]
+CALL :f0
+PUSH DX
+POP [1]
+PUSH [1]
+OUT
+PUSH 0
+POP DX
+:r1
+POP [1]
+POP [0]
+RET
